@@ -99,6 +99,8 @@ claude mcp add riksdag-regering -- npx -y @isak.skogstad/riksdag-regering-mcp
 - Vad har regeringen skrivit om skolan den senaste månaden?
 - Vilka sitter i finansutskottet, och vad är på gång i kammaren den här veckan?
 - Hur många propositioner lämnade varje departement under 2025?
+- Vad hände med utredningen om förbättrat stöd i skolan – blev den en proposition och ett riksdagsbeslut?
+- Vilka ärenden tog Finansdepartementet upp på regeringssammanträdet förra veckan?
 
 ## Verktyg
 
@@ -120,11 +122,13 @@ Arbetsgången är densamma överallt: sök först, hämta sedan detaljer med id:
 
 ### Regeringen
 
-| Verktyg                 | Vad det gör                                                                                                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `search_regering`       | Söker bland regeringens dokument och nyheter: pressmeddelanden, propositioner, SOU, Ds, kommittédirektiv, remisser, regeringsuppdrag, tal m.m. Filter på typ, departement och datum. |
-| `get_regering_dokument` | Hämtar en sida från regeringen.se som Markdown.                                                                                                                                      |
-| `regering_statistik`    | Räknar dokument per departement, typ, månad eller år.                                                                                                                                |
+| Verktyg                   | Vad det gör                                                                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `search_regering`         | Söker bland regeringens dokument och nyheter: pressmeddelanden, propositioner, SOU, Ds, kommittédirektiv, remisser, regeringsuppdrag, tal m.m. Filter på typ, departement och datum. |
+| `get_regering_dokument`   | Hämtar en sida från regeringen.se som Markdown.                                                                                                                                      |
+| `regering_statistik`      | Räknar dokument per departement, typ, månad eller år.                                                                                                                                |
+| `get_lagstiftningskedja`  | Följer ett lagstiftningsärende: kommittédirektiv → SOU/Ds → remiss → lagrådsremiss → proposition → riksdagsbeslut → SFS, samt EU-steg.                                               |
+| `search_regeringsarenden` | Söker enskilda ärenden från regeringssammanträdena (från hösten 2024) på rubrik, departement, statsråd, diarienummer och datum.                                                      |
 
 ### Gemensamt
 
@@ -142,7 +146,9 @@ Långa texter levereras i delar. Finns `next_offset` i svaret skickar assistente
 Bra att känna till:
 
 - Riksdagens API har ingen fritextsökning i anföranden. Sök i stället i protokollen: `search_dokument` med `doktyp=["prot"]`.
-- Sökningen i regeringens dokument är ordagrann och görs i titel och sammanfattning, inte i hela texten.
+- Sökningen i regeringens dokument är ordagrann och görs i titel, beteckning (t.ex. "Prop. 2025/26:195") och sammanfattning, inte i hela texten.
+- Lagstiftningskedjorna sammanställs av g0v.se och finns inte för alla dokument. Träffar som ingår i en kedja markeras med `har_lagstiftningskedja`.
+- Regeringsärendena innehåller rubriker och diarienummer, inte själva besluten.
 - Kalendern innehåller planerade händelser och ungefär en månad bakåt.
 
 ## Köra som HTTP-server

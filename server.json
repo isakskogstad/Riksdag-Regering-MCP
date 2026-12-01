@@ -3,7 +3,7 @@
   "name": "io.github.isakskogstad/riksdag-regering-mcp",
   "title": "Riksdag & Regering",
   "description": "Öppna data från Sveriges riksdag och regering: dokument, ledamöter, voteringar, anföranden.",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "repository": {
     "url": "https://github.com/isakskogstad/Riksdag-Regering-MCP",
     "source": "github"
@@ -18,7 +18,7 @@
     {
       "registryType": "npm",
       "identifier": "@isak.skogstad/riksdag-regering-mcp",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "transport": {
         "type": "stdio"
       }

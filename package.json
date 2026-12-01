@@ -1,6 +1,6 @@
 {
   "name": "@isak.skogstad/riksdag-regering-mcp",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "mcpName": "io.github.isakskogstad/riksdag-regering-mcp",
   "description": "MCP-server som ger AI-assistenter tillgång till öppna data från Sveriges riksdag (data.riksdagen.se) och Regeringskansliet (via g0v.se): dokument, ledamöter, anföranden, voteringar, kalender, pressmeddelanden, propositioner och SOU.",
   "type": "module",

@@ -7,6 +7,20 @@ och detta projekt följer [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ---
 
+## [3.1.0] - 2026-12-01
+
+Servern använder nu all data som [g0v.se](https://g0v.se) erbjuder. Inga brytande ändringar.
+
+### Nytt
+
+- `get_lagstiftningskedja` – följer ett lagstiftningsärende från kommittédirektiv och utredning via remiss, lagrådsremiss och proposition till riksdagsbeslut och SFS, inklusive EU-steg.
+- `search_regeringsarenden` – söker bland enskilda ärenden från regeringssammanträdena (från hösten 2024) på rubrik, departement, statsråd, diarienummer och datum.
+- Fyra nya dokumenttyper i `search_regering` och `regering_statistik`: `arendeforteckningar`, `bistandsstrategier`, `mr_granskningar` och `sakrad`.
+- `search_regering` visar dokumentets `beteckning` (t.ex. "Prop. 2025/26:195", "SOU 2025:44") och går att söka på den, oavsett hur beteckningen stavats i källan.
+- `search_regering` markerar dokument som ingår i en lagstiftningskedja med `har_lagstiftningskedja`.
+
+---
+
 ## [3.0.0] - 2026-12-01
 
 Omskrivning av hela servern. Verktygen är färre, tydligare beskrivna och kontrollerade mot hur API:erna faktiskt svarar. **Versionen bryter kompatibiliteten med 2.x** – se tabellen nedan.

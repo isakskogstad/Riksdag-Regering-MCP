@@ -14,6 +14,8 @@ function instructions(): string {
     '- Ledamöter: search_ledamoter → get_ledamot (intressent_id). intressent_id fungerar som filter i övriga riksdagsverktyg.',
     '- Anföranden: search_anforanden → get_anforande. Ämnessökning i debatter görs via search_dokument med doktyp=["prot"].',
     '- Regeringen: search_regering → get_regering_dokument (url). regering_statistik räknar dokument.',
+    '- Ett lagstiftningsärendes gång från direktiv och utredning till proposition, riksdagsbeslut och lag: get_lagstiftningskedja (url).',
+    '- Enskilda beslutsärenden vid regeringssammanträden: search_regeringsarenden.',
     '- Koder, dagens datum och aktuellt riksmöte: get_referensdata.',
     '',
     'Propositioner finns hos båda källorna: riksdagen har ärendets gång och beslut, regeringen.se har pressmeddelanden och bakgrund.',

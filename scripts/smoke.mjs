@@ -119,6 +119,28 @@ await call('regering_statistik', { gruppering: 'departement', typer: ['propositi
 );
 await call('regering_statistik', { gruppering: 'ar', typer: ['sou'], from: '2020-01-01' }, (d) => (d.grupper.length >= 6 ? null : 'för få år'));
 
+await call('search_regering', { typer: ['arendeforteckningar', 'bistandsstrategier', 'mr_granskningar', 'sakrad'], antal: 50 }, (d) =>
+  !d.kunde_inte_hamtas?.length && d.traffar > 1000 ? null : 'de nya dokumenttyperna gick inte att hämta',
+);
+const prop = await call('search_regering', { typer: ['propositioner'], from: '2025-01-01', tom: '2025-12-31', antal: 100 }, (d) =>
+  d.dokument.some((x) => x.har_lagstiftningskedja) && d.dokument.filter((x) => /^Prop/i.test(x.beteckning ?? '')).length > 80 ? null : 'saknar beteckning eller kedjemarkering',
+);
+const chained = prop?.dokument.find((x) => x.har_lagstiftningskedja);
+if (chained) {
+  await call('search_regering', { sok: chained.beteckning, typer: ['propositioner'] }, (d) => (d.dokument[0]?.url === chained.url ? null : 'sökning på beteckning hittar inte dokumentet'));
+  await call('get_lagstiftningskedja', { url: chained.url }, (d) => {
+    const docs = d.kedjor.flatMap((k) => k.faser.flatMap((f) => f.aktorer.flatMap((a) => a.steg.flatMap((s) => s.dokument.map((x) => ({ ...x, steg: s.steg }))))));
+    if (!docs.some((x) => x.efterfragat)) return 'det efterfrågade dokumentet saknas i kedjan';
+    if (docs.some((x) => !x.steg || /^\d+$/.test(x.steg))) return 'steg utan namn';
+    return docs.filter((x) => x.titel).length >= docs.length * 0.7 ? null : 'för många dokument utan titel';
+  });
+}
+await call('search_regeringsarenden', { antal: 5 }, (d) => (d.traffar > 5000 && d.arenden.every((x) => x.arende && x.departement && x.sammantrade) ? null : 'för få ärenden eller saknade fält'));
+await call('search_regeringsarenden', { departement: 'Finansdepartementet', from: '2026-01-01', sok: 'uppdrag', antal: 5 }, (d) =>
+  d.arenden.length > 0 && d.arenden.every((x) => x.departement === 'Finansdepartementet' && x.sammantrade >= '2026-01-01' && /uppdrag/i.test(x.arende)) ? null : 'filter fungerar inte',
+);
+
+await expectError('get_lagstiftningskedja', { url: 'https://www.regeringen.se/pressmeddelanden/2026/11/finns-inte/' }, /ingår inte i någon lagstiftningskedja/);
 await expectError('get_dokument', { dok_id: 'FINNSINTE123' }, /Hittade inget riksdagsdokument/);
 await expectError('get_votering', { votering_id: '00000000-0000-0000-0000-000000000000' }, /Hittade ingen votering/);
 await expectError('get_regering_dokument', { url: 'https://example.com/x' }, /regeringen\.se/);
