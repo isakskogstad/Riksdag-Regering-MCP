@@ -8,6 +8,12 @@
     "url": "https://github.com/isakskogstad/Riksdag-Regering-MCP",
     "source": "github"
   },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://riksdag-regering-ai.onrender.com/mcp"
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
