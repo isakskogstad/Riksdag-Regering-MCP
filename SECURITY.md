@@ -1,29 +1,22 @@
-# Säkerhetsdokumentation
+# Säkerhet
 
-## Översikt
-Servern är stateless och hämtar endast öppna data direkt från `data.riksdagen.se` och `g0v.se`. Ingen databas eller filstorage används. Minimal konfiguration: Node 20+, valfri `API_KEY` för att skydda `/mcp`.
+## Vad servern gör
 
-## Transport & Åtkomst
-- **HTTPS** i produktion (Render/liknande hanterar TLS).
-- **API-nyckel (valfri):** sätt `API_KEY` för att kräva `x-api-key` på samtliga `/mcp`-endpoints.
-- **Rate limiting:** `express-rate-limit` (100 anrop/15 min/IP) aktivt på `/mcp`.
-- **CORS:** öppet som standard; begränsa till dina klientdomäner om servern exponeras publikt.
+Servern läser öppna data från `data.riksdagen.se` och `g0v.se` och lämnar dem vidare. Den skriver ingenting, kräver inga nycklar, lagrar inga användardata och har ingen databas. Alla verktyg är markerade som skrivskyddade (`readOnlyHint`).
 
-## Validering & Felhantering
-- Alla verktyg har Zod-scheman; inkommande argument parse:as och valideras innan fetch mot upstream.
-- HTTP-anrop sker via `safeFetch` (timeout, JSON-parsning med felhantering) och enkel rate-limiter per datakälla.
-- Oväntade fel loggas med stacktrace via Winston till stdout/stderr.
+## Skydd i koden
 
-## Data & Cache
-- Ingen långlivad lagring. NodeCache används för lättviktig cache (standard TTL 5 min) av `/mcp/list-*` svar.
-- Ingen session- eller användardata skrivs till disk; deploya på volatila filerystem utan risk för läckor.
+- **Validering:** alla verktygsargument valideras med Zod innan något anrop görs.
+- **Begränsade anrop utåt:** servern anropar bara de två datakällorna. `get_regering_dokument` godtar endast adresser på regeringen.se och avvisar andra värdar och `..` i sökvägen, så verktyget kan inte användas för att hämta godtyckliga adresser.
+- **Begränsade svar:** listor har tak på antal rader och långa texter levereras i fönster (`offset`/`max_tecken`).
+- **Tidsgränser:** varje anrop till en datakälla har timeout och högst två omförsök.
 
-## Hårdnande åtgärder
-- Kör processen som icke-root i container/host.
-- Begränsa ingress till `/health` och `/mcp` via WAF eller IP-allowlist om publik åtkomst inte behövs.
-- Rotera och hålla `API_KEY` utanför repo (`.env`), och logga aldrig hemligheter.
-- Justera `LOG_LEVEL` till `warn` i produktion för att minska brus.
+## HTTP-läge
 
-## Incidentrespons
-- Vid onormalt beteende: skala ned servern, rotera `API_KEY`, och starta om processen.
-- Kontrollera Render/host-loggar för misslyckade verktygsanrop; felkoder från upstream returneras i klartext för snabb felsökning.
+- Lyssnar som standard på `127.0.0.1` med skydd mot DNS-rebinding (kontroll av `Host`-headern).
+- Sätt `HOST=0.0.0.0` bara bakom en omvänd proxy eller i en container, och ange då `ALLOWED_HOSTS` med de värdnamn som ska godtas.
+- Servern har ingen autentisering och ingen rate limiting. Den lämnar bara ut offentliga uppgifter, men vid publik drift bör autentisering och rate limiting läggas i proxyn framför.
+
+## Rapportera en sårbarhet
+
+Använd [GitHubs privata sårbarhetsrapportering](https://github.com/isakskogstad/Riksdag-Regering-MCP/security/advisories/new) eller mejla isak.skogstad@me.com. Öppna inte ett publikt ärende för säkerhetsproblem.

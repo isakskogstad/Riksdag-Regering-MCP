@@ -1,42 +1,31 @@
 name: Publish to MCP Registry
 
+# Publishes server.json to the official MCP Registry. The npm package version that
+# server.json points to must already be published (npm publish) before this runs.
+
 on:
   release:
     types: [published]
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Dry run (validate only, do not publish)'
-        required: false
-        default: 'false'
-        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
-  publish-mcp-registry:
+  publish:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v7
+      - name: Check that the npm package version exists
+        run: |
+          NAME=$(jq -r '.packages[0].identifier' server.json)
+          VERSION=$(jq -r '.packages[0].version' server.json)
+          npm view "$NAME@$VERSION" version
       - name: Download mcp-publisher
         run: |
-          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" -o mcp-publisher.tar.gz
-          tar xzf mcp-publisher.tar.gz
-          chmod +x mcp-publisher
-
-      - name: Authenticate with GitHub OIDC
-        if: github.event.inputs.dry_run != 'true'
-        run: ./mcp-publisher login github-oidc
-
-      - name: Publish to MCP Registry
-        if: github.event.inputs.dry_run != 'true'
-        run: ./mcp-publisher publish
-
-      - name: Dry run summary
-        if: github.event.inputs.dry_run == 'true'
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+      - name: Publish
         run: |
-          echo "Dry run mode - skipping publish"
-          cat server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
