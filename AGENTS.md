@@ -1,19 +1,44 @@
-# Repository Guidelines
+# Repository guidelines
 
-## Project Structure & Module Organization
-This repo is a Node 20+ workspace where the root package only proxies scripts into the real MCP package under `mcp/`. Runtime code lives in `mcp/src`: `core/` wires the Model Context Protocol server, `tools/` and `resources/` expose the Riksdag and g0v fetchers, `utils/` holds HTTP helpers with caching/schema glue, and `server.ts` bootstraps the Express HTTP mode. Deployment descriptors (`render.yaml`, `server.json`, `Dockerfile`) and guides describe hosting choices. Bundled output lands in `mcp/dist/`; never edit it manually.
+## Layout
 
-## Build, Test, and Development Commands
-Run `npm run mcp:install` once to pull workspace dependencies. `npm run mcp:dev` starts the HTTP server with hot reload, while `npm run mcp:start` runs the compiled server from `dist`. Use `npm run mcp:build` before publishing to regenerate TypeScript output and `npm run mcp:type-check` for fast validation. Jest-based checks execute via `npm run mcp:test`; use `PORT=3333 npm run mcp:start` when reproducing STDIO adapters against a local port.
+One npm package at the repository root.
 
-## Coding Style & Naming Conventions
-Write modern TypeScript with ES modules, two-space indentation, and descriptive named exports (`fetchGovernmentDocuments`, `createMCPServer`). Schema validation flows through shared `zod` instances in `utils/` so Tool definitions remain consistent. Tool filenames follow `verbSubject.ts` (e.g., `search.ts`, `content.ts`) and shared helpers belong in `utils/`. Prefer async/await over promise chains, log with Winston, and keep response payloads camelCased to match the SDK.
+- `src/index.ts` – CLI entry. Starts stdio by default, Streamable HTTP with `--http`.
+- `src/server.ts` – builds the `McpServer`, registers tools, holds the server instructions.
+- `src/http.ts` – stateless Streamable HTTP transport on Express.
+- `src/tools/` – tool registration: names, descriptions, Zod input schemas. No data logic.
+- `src/lib/riksdagen.ts`, `src/lib/regeringen.ts` – API clients that return the compact shapes the tools answer with.
+- `src/lib/http.ts` – fetch with timeout, retry, cache and the error classes.
+- `src/lib/text.ts`, `src/lib/reference.ts` – text helpers and static code tables.
+- `tests/` – Vitest unit tests with a stubbed `fetch`. No network.
+- `scripts/smoke.mjs` – calls every tool against the live APIs.
 
-## Testing Guidelines
-Unit and integration tests belong next to the code under `mcp/src/**/*` as `<feature>.test.ts`, using `ts-jest` for TypeScript support. Mock outbound HTTP with `global.fetch` stubs or fixtures of `data.riksdagen.se` payloads so tests stay deterministic. Every new tool should ship schema coverage, a happy-path execution test, and one failure-path assertion (e.g., rate limiting).
+## Commands
 
-## Commit & Pull Request Guidelines
-Follow the short, imperative commit style already in history (`Remove cleanup docs and workflows`). Each PR should describe the tools/resources touched, list external endpoints impacted, and include verification notes such as ``npm run mcp:build && npm run mcp:test``. Attach screenshots or sample tool responses whenever formatting changes. Keep refactors separate and update README plus implementation guides when CLI usage or environment variables change.
+```bash
+npm ci
+npm run typecheck
+npm test            # offline unit tests
+npm run build
+npm run smoke       # live APIs, needs a build first
+npm run dev         # stdio from source
+npm run dev:http    # HTTP on :3000 from source
+```
 
-## Security & Configuration Tips
-Keep secrets in `.env` files (see `mcp/.env.example`) and never commit them. If you override the default Riksdag User-Agent (`RIKSDAG_USER_AGENT`) document it inside the PR so reviewers can reproduce request headers. When deploying HTTP mode, configure `API_KEY` so `/mcp` endpoints remain protected, and verify rate limiting remains enabled after middleware edits.
+Run `typecheck`, `test`, `build` and `smoke` before opening a pull request.
+
+## Conventions
+
+- Tool names, parameter names, descriptions and response keys are in Swedish (ASCII keys, e.g. `traffar`, `nasta_sida`). Code, comments and commits are in English.
+- Verify upstream behaviour with a real request before relying on a parameter. Riksdagen's API silently ignores parameters it does not know (`organ` vs `org`, `nummer` vs `nr`), and returns a bare object instead of an array for single hits – use `asArray`.
+- Tools return compact JSON through `run()` in `src/tools/shared.ts`. Throw `NotFoundError`, `InputError` or `UpstreamError` with a message that tells the model what to do next; they become `isError` results.
+- Keep responses small: cap lists, cut summaries with `excerpt`, return long texts in windows with `sliceText`.
+- The version lives in `package.json`, `server.json` (twice) and `src/lib/version.ts`. A test fails if they differ.
+- Every new tool needs unit tests for parameter mapping, the response shape and at least one failure, plus a line in `scripts/smoke.mjs`.
+
+## Releasing
+
+1. Bump the version in the four places above and add a section to `CHANGELOG.md`.
+2. `npm publish` (runs build and tests first).
+3. Create a GitHub release – the `Publish to MCP Registry` workflow publishes `server.json`.

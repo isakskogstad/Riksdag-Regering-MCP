@@ -1,34 +1,66 @@
 {
-  "name": "riksdag-regering-ai",
-  "version": "2.0.0",
-  "private": true,
-  "description": "MCP Server for Swedish Government (Riksdagen & Regeringskansliet) data",
+  "name": "@isak.skogstad/riksdag-regering-mcp",
+  "version": "3.0.0",
+  "mcpName": "io.github.isakskogstad/riksdag-regering-mcp",
+  "description": "MCP-server som ger AI-assistenter tillgång till öppna data från Sveriges riksdag (data.riksdagen.se) och Regeringskansliet (via g0v.se): dokument, ledamöter, anföranden, voteringar, kalender, pressmeddelanden, propositioner och SOU.",
   "type": "module",
-  "workspaces": [
-    "mcp"
+  "bin": {
+    "riksdag-regering-mcp": "dist/index.js"
+  },
+  "main": "dist/server.js",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "scripts": {
-    "mcp:install": "cd mcp && npm install",
-    "mcp:build": "cd mcp && npm run build",
-    "mcp:dev": "cd mcp && npm run dev",
-    "mcp:start": "cd mcp && npm start",
-    "mcp:test": "cd mcp && npm test"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/index.js",
+    "dev": "tsx src/index.ts",
+    "dev:http": "tsx src/index.ts --http",
+    "start": "node dist/index.js",
+    "start:http": "node dist/index.js --http",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "prepublishOnly": "npm run build && npm test"
   },
   "keywords": [
     "mcp",
+    "model-context-protocol",
     "riksdagen",
     "regeringen",
-    "swedish-government",
+    "regeringskansliet",
+    "sweden",
     "parliament",
-    "model-context-protocol"
+    "open-data"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
-  "author": "isakskogstad",
+  "author": "Isak Skogstad",
   "license": "MIT",
+  "homepage": "https://github.com/isakskogstad/Riksdag-Regering-MCP#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/isakskogstad/Riksdag-Regering-MCP.git"
+    "url": "git+https://github.com/isakskogstad/Riksdag-Regering-MCP.git"
+  },
+  "bugs": {
+    "url": "https://github.com/isakskogstad/Riksdag-Regering-MCP/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

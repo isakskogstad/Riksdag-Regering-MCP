@@ -1,11 +1,21 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
-  "name": "io.github.isakskogstad/riksdag_regering-mcp",
-  "description": "MCP server for Swedish Parliament & Government - 32 tools for documents, votes, speeches",
-  "version": "2.0.0",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.isakskogstad/riksdag-regering-mcp",
+  "title": "Riksdag & Regering",
+  "description": "Öppna data från Sveriges riksdag och regering: dokument, ledamöter, voteringar, anföranden.",
+  "version": "3.0.0",
   "repository": {
     "url": "https://github.com/isakskogstad/Riksdag-Regering-MCP",
-    "source": "github",
-    "id": "1087404908"
-  }
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@isak.skogstad/riksdag-regering-mcp",
+      "version": "3.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
 }

@@ -1,46 +1,11 @@
-# Logs
-logs
+node_modules/
+dist/
+coverage/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-# Package manager lockfiles (using npm)
-bun.lockb
-yarn.lock
-pnpm-lock.yaml
-
-# Dependencies
-node_modules
-
-# Environment Variables
+*.tgz
 .env
-.env.local
-.env.production
-.env.development
-.env.test
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+.env.*
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# MCP Server
-mcp/node_modules/
-mcp/dist/
-mcp/.env
-mcp/.mcp_token
-
-# Git backup files
-.git-backup-*
-
-# MCP Registry tokens
-mcp/.mcpregistry_*
+.idea/
+.vscode/
+smoke.log
