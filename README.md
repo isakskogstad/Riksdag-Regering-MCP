@@ -8,11 +8,66 @@
 
 En MCP-server som låter AI-assistenter söka och läsa öppna data från Sveriges riksdag och regering: motioner, propositioner, betänkanden, voteringar, anföranden, ledamöter, kalender, pressmeddelanden, SOU:er och remisser.
 
-*An MCP server that gives AI assistants access to open data from the Swedish Parliament (Riksdagen) and the Government Offices of Sweden. Tool names and descriptions are in Swedish.*
+_An MCP server that gives AI assistants access to open data from the Swedish Parliament (Riksdagen) and the Government Offices of Sweden. Tool names and descriptions are in Swedish._
 
 Servern behöver inga API-nycklar och läser bara – den ändrar ingenting.
 
 ## Kom igång
+
+Det finns två sätt att använda servern: anslut till den färdiga, hostade servern (inget att installera) eller kör den själv på din dator.
+
+### Hostad server
+
+```
+https://riksdag-regering-ai.onrender.com/mcp
+```
+
+Adressen fungerar i alla klienter som stöder fjärrservrar över Streamable HTTP. Ingen inloggning eller API-nyckel behövs – välj "ingen autentisering" om klienten frågar.
+
+**Claude (webb, dator och mobil)** – öppna Inställningar → Kopplingar (_Connectors_) → Lägg till anpassad koppling (_Add custom connector_). Ange ett namn, klistra in adressen och spara. Slå sedan på kopplingen i en chatt via verktygsmenyn.
+
+**ChatGPT** – gå till [chatgpt.com/plugins](https://chatgpt.com/plugins) på webben, välj plusknappen → **Add custom MCP server**. Ange ett namn, klistra in adressen som **Server URL**, välj **No authentication** och skapa pluginet. Installera det och anropa det i en chatt med `@`. Se [OpenAIs guide](https://developers.openai.com/api/docs/guides/developer-mode) om menyerna har ändrats.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http riksdag-regering https://riksdag-regering-ai.onrender.com/mcp
+```
+
+**Codex CLI**
+
+```bash
+codex mcp add riksdag-regering --url https://riksdag-regering-ai.onrender.com/mcp
+```
+
+**Cursor** – i `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "riksdag-regering": {
+      "url": "https://riksdag-regering-ai.onrender.com/mcp"
+    }
+  }
+}
+```
+
+**VS Code** – i `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "riksdag-regering": {
+      "type": "http",
+      "url": "https://riksdag-regering-ai.onrender.com/mcp"
+    }
+  }
+}
+```
+
+Den hostade servern är gratis och drivs utan garantier. Efter en stunds inaktivitet somnar den, och första anropet kan då ta upp till en minut. Behöver du stabil drift – kör servern själv enligt nedan.
+
+### Lokalt med npx
 
 Kräver [Node.js](https://nodejs.org) 22 eller senare.
 
@@ -51,30 +106,30 @@ Arbetsgången är densamma överallt: sök först, hämta sedan detaljer med id:
 
 ### Riksdagen
 
-| Verktyg | Vad det gör |
-| --- | --- |
-| `search_dokument` | Söker riksdagsdokument med fritext och filter: typ, riksmöte, utskott, parti, ledamot, datum. |
-| `get_dokument` | Hämtar ett dokument med text, undertecknare, motionsyrkanden och beslut, utskottets förslagspunkter med `votering_id`, bilagor och relaterade dokument. |
-| `search_ledamoter` | Söker ledamöter på namn, parti, valkrets eller utskott. Nuvarande ledamöter som standard. |
-| `get_ledamot` | Hämtar en ledamots profil, biografi och uppdrag. |
-| `search_anforanden` | Listar anföranden i kammaren per riksmöte, parti eller talare. |
-| `get_anforande` | Hämtar hela texten till ett anförande. |
-| `search_voteringar` | Söker röster i voteringar, enskilda eller summerade per parti, valkrets, ledamot eller votering. |
-| `get_votering` | Hämtar resultatet av en votering: utfall, totalsiffror och röster per parti. |
-| `get_kalender` | Visar kommande debatter, beslut, frågestunder och utskottssammanträden. |
+| Verktyg             | Vad det gör                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_dokument`   | Söker riksdagsdokument med fritext och filter: typ, riksmöte, utskott, parti, ledamot, datum.                                                           |
+| `get_dokument`      | Hämtar ett dokument med text, undertecknare, motionsyrkanden och beslut, utskottets förslagspunkter med `votering_id`, bilagor och relaterade dokument. |
+| `search_ledamoter`  | Söker ledamöter på namn, parti, valkrets eller utskott. Nuvarande ledamöter som standard.                                                               |
+| `get_ledamot`       | Hämtar en ledamots profil, biografi och uppdrag.                                                                                                        |
+| `search_anforanden` | Listar anföranden i kammaren per riksmöte, parti eller talare.                                                                                          |
+| `get_anforande`     | Hämtar hela texten till ett anförande.                                                                                                                  |
+| `search_voteringar` | Söker röster i voteringar, enskilda eller summerade per parti, valkrets, ledamot eller votering.                                                        |
+| `get_votering`      | Hämtar resultatet av en votering: utfall, totalsiffror och röster per parti.                                                                            |
+| `get_kalender`      | Visar kommande debatter, beslut, frågestunder och utskottssammanträden.                                                                                 |
 
 ### Regeringen
 
-| Verktyg | Vad det gör |
-| --- | --- |
-| `search_regering` | Söker bland regeringens dokument och nyheter: pressmeddelanden, propositioner, SOU, Ds, kommittédirektiv, remisser, regeringsuppdrag, tal m.m. Filter på typ, departement och datum. |
-| `get_regering_dokument` | Hämtar en sida från regeringen.se som Markdown. |
-| `regering_statistik` | Räknar dokument per departement, typ, månad eller år. |
+| Verktyg                 | Vad det gör                                                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `search_regering`       | Söker bland regeringens dokument och nyheter: pressmeddelanden, propositioner, SOU, Ds, kommittédirektiv, remisser, regeringsuppdrag, tal m.m. Filter på typ, departement och datum. |
+| `get_regering_dokument` | Hämtar en sida från regeringen.se som Markdown.                                                                                                                                      |
+| `regering_statistik`    | Räknar dokument per departement, typ, månad eller år.                                                                                                                                |
 
 ### Gemensamt
 
-| Verktyg | Vad det gör |
-| --- | --- |
+| Verktyg            | Vad det gör                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `get_referensdata` | Slår upp koder för dokumenttyper, utskott, partier, kalender och departement, samt dagens datum och aktuellt riksmöte. |
 
 Långa texter levereras i delar. Finns `next_offset` i svaret skickar assistenten det som `offset` för att läsa vidare.
@@ -99,11 +154,11 @@ npx -y @isak.skogstad/riksdag-regering-mcp --http
 # lyssnar på http://127.0.0.1:3000/mcp
 ```
 
-| Miljövariabel | Standard | Beskrivning |
-| --- | --- | --- |
-| `PORT` | `3000` | Port. |
-| `HOST` | `127.0.0.1` | Adress att lyssna på. Sätt `0.0.0.0` i en container. |
-| `ALLOWED_HOSTS` | – | Kommaseparerade värdnamn som godtas i `Host`-headern. |
+| Miljövariabel   | Standard    | Beskrivning                                           |
+| --------------- | ----------- | ----------------------------------------------------- |
+| `PORT`          | `3000`      | Port.                                                 |
+| `HOST`          | `127.0.0.1` | Adress att lyssna på. Sätt `0.0.0.0` i en container.  |
+| `ALLOWED_HOSTS` | –           | Kommaseparerade värdnamn som godtas i `Host`-headern. |
 
 Med Docker:
 
