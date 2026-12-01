@@ -3,10 +3,12 @@ import { clearCache, InputError, NotFoundError } from '../src/lib/http.js';
 import {
   clearRegeringCache,
   DEFAULT_TYPER,
+  getLagstiftningskedja,
   getRegeringDokument,
   REGERING_TYPER,
   regeringStatistik,
   searchRegering,
+  searchRegeringsarenden,
   toPath,
 } from '../src/lib/regeringen.js';
 import { mockFetch, requestedUrls } from './helpers.js';
@@ -220,5 +222,145 @@ describe('getRegeringDokument', () => {
     mockFetch({ '/finns/html.md': '<!DOCTYPE html><html>404</html>' });
     await expect(getRegeringDokument('/finns/inte')).rejects.toBeInstanceOf(NotFoundError);
     await expect(getRegeringDokument('/finns/html')).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe('designations and chains in search results', () => {
+  const withIds = [
+    { title: 'Förbättrat stöd i skolan', url: '/rattsliga-dokument/proposition/2026/03/prop.-202526195', published: '2026-03-17', senders: ['1294'], id: 'Prop. 2025/26:195', chains: ['abc'] },
+    { title: 'En ny skollag', url: '/rattsliga-dokument/proposition/2026/03/skollag/', published: '2026-03-10', senders: ['1294'], id: null, chains: [] },
+  ];
+
+  it('finds a document by its designation and shows it', async () => {
+    mockFetch(routes({ 'rattsliga-dokument/proposition.json': withIds }));
+    const result = await searchRegering({ sok: 'prop. 2025/26:195', typer: ['propositioner'] });
+    expect(result.dokument).toHaveLength(1);
+    expect(result.dokument[0]).toMatchObject({ beteckning: 'Prop. 2025/26:195', har_lagstiftningskedja: true });
+
+    // Upstream writes designations inconsistently, so spacing and the dot must not matter.
+    const sloppy = await searchRegering({ sok: 'Prop 2025/26:195', typer: ['propositioner'] });
+    expect(sloppy.dokument.map((doc) => doc.beteckning)).toEqual(['Prop. 2025/26:195']);
+  });
+
+  it('does not flag documents without a chain', async () => {
+    mockFetch(routes({ 'rattsliga-dokument/proposition.json': withIds }));
+    const result = await searchRegering({ sok: 'skollag', typer: ['propositioner'] });
+    expect(result.dokument[0]).not.toHaveProperty('har_lagstiftningskedja');
+    expect(result.dokument[0]).not.toHaveProperty('beteckning');
+  });
+});
+
+describe('getLagstiftningskedja', () => {
+  const chains = {
+    chains: {
+      abc: {
+        phases: [
+          {
+            name: 'Lagstiftning i Sverige',
+            ongoing: true,
+            actors: [
+              {
+                name: 'Regeringen',
+                stages: [
+                  { type: '1331', documents: [{ url: '/rattsliga-dokument/statens-offentliga-utredningar/2025/04/sou-202544/' }] },
+                  { type: '1329', documents: [{ url: '/rattsliga-dokument/proposition/2026/03/prop.-202526195' }] },
+                  { type: 'riksdagsbeslut', documents: [{ url: 'https://www.riksdagen.se/sv/x_hd01ubu24/', title: 'Betänkande 2025/26:UbU24', inferred: true }] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+  const chainRoutes = () =>
+    routes({
+      'api/codes.json': { ...CODES, '1331': 'Statens offentliga utredningar', '1329': 'Proposition' },
+      'api/chains.json': chains,
+      'rattsliga-dokument/proposition.json': [
+        { title: 'Förbättrat stöd i skolan', url: '/rattsliga-dokument/proposition/2026/03/prop.-202526195', published: '2026-03-17', id: 'Prop. 2025/26:195' },
+      ],
+      'statens-offentliga-utredningar.json': [
+        { title: 'Förbättrat stöd i skolan (SOU)', url: '/rattsliga-dokument/statens-offentliga-utredningar/2025/04/sou-202544/', published: '2025-04-08', id: 'SOU 2025:44' },
+      ],
+    });
+
+  it('returns the chain with stage names, titles and designations, whatever the trailing slash', async () => {
+    mockFetch(chainRoutes());
+    const result = await getLagstiftningskedja('https://www.regeringen.se/rattsliga-dokument/proposition/2026/03/prop.-202526195/');
+    expect(result.antal_kedjor).toBe(1);
+    const fas = result.kedjor[0].faser[0];
+    expect(fas).toMatchObject({ fas: 'Lagstiftning i Sverige', pagaende: true });
+    const steg = fas.aktorer[0].steg;
+    expect(steg.map((s) => s.steg)).toEqual(['Statens offentliga utredningar', 'Proposition', 'Riksdagsbeslut']);
+    expect(steg[0].dokument[0]).toEqual({
+      titel: 'Förbättrat stöd i skolan (SOU)',
+      beteckning: 'SOU 2025:44',
+      datum: '2025-04-08',
+      url: 'https://www.regeringen.se/rattsliga-dokument/statens-offentliga-utredningar/2025/04/sou-202544/',
+    });
+    expect(steg[1].dokument[0]).toMatchObject({ beteckning: 'Prop. 2025/26:195', efterfragat: true });
+    expect(steg[2].dokument[0]).toEqual({ titel: 'Betänkande 2025/26:UbU24', url: 'https://www.riksdagen.se/sv/x_hd01ubu24/', harledd: true });
+  });
+
+  it('still returns the chain when a title list cannot be fetched', async () => {
+    mockFetch({ ...chainRoutes(), 'statens-offentliga-utredningar.json': { status: 400 } });
+    const result = await getLagstiftningskedja('/rattsliga-dokument/proposition/2026/03/prop.-202526195');
+    expect(result.kedjor[0].faser[0].aktorer[0].steg[0].dokument[0].url).toMatch(/sou-202544\/$/);
+  });
+
+  it('explains when a document is not part of any chain', async () => {
+    mockFetch(chainRoutes());
+    await expect(getLagstiftningskedja('/pressmeddelanden/2026/11/ny-skola/')).rejects.toThrow(NotFoundError);
+    await expect(getLagstiftningskedja('/pressmeddelanden/2026/11/ny-skola/')).rejects.toThrow(/har_lagstiftningskedja/);
+  });
+
+  it('downloads the chains once', async () => {
+    const mock = mockFetch(chainRoutes());
+    await getLagstiftningskedja('/rattsliga-dokument/proposition/2026/03/prop.-202526195');
+    await getLagstiftningskedja('/rattsliga-dokument/statens-offentliga-utredningar/2025/04/sou-202544');
+    expect(requestedUrls(mock).filter((url) => url.includes('chains.json'))).toHaveLength(1);
+  });
+});
+
+describe('searchRegeringsarenden', () => {
+  const arenden = [
+    { source: '/regeringsarenden/regeringsarenden-vecka-45-2025/', department: 'Finansdepartementet', minister: 'Elisabeth Svantesson', title: 'Begäran att få ta del av handling', agenda_number: 'I:2', journal_ids: ['Fi2025/01893'], responsible_official: 'A B', meeting_date: '2025-11-06' },
+    { source: '/regeringsarenden/regeringsarenden-vecka-48-2026/', department: 'Utbildningsdepartementet', minister: 'Simona Mohamsson', title: 'Uppdrag till Statens skolverket om betyg', agenda_number: 'II:1', journal_ids: ['U2026/02011', 'U2026/01000'], responsible_official: null, meeting_date: '2026-11-26' },
+    { source: '/regeringsarenden/regeringsarenden-vecka-48-2026/', department: 'Finansdepartementet', minister: null, title: 'Uppdrag till Skatteverket', agenda_number: 'I:1', journal_ids: [], meeting_date: null },
+    { title: null },
+  ];
+  const arendeRoutes = () => ({ 'api/regeringsarenden.json': arenden });
+
+  it('lists the newest matters first and reports the period covered', async () => {
+    mockFetch(arendeRoutes());
+    const result = await searchRegeringsarenden({});
+    expect(result.traffar).toBe(3);
+    expect(result.tacker_sammantraden).toEqual({ from: '2025-11-06', tom: '2026-11-26' });
+    expect(result.arenden[0]).toEqual({
+      arende: 'Uppdrag till Statens skolverket om betyg',
+      sammantrade: '2026-11-26',
+      departement: 'Utbildningsdepartementet',
+      statsrad: 'Simona Mohamsson',
+      arendenummer: 'II:1',
+      diarienummer: ['U2026/02011', 'U2026/01000'],
+      forteckning: 'https://www.regeringen.se/regeringsarenden/regeringsarenden-vecka-48-2026/',
+    });
+  });
+
+  it('filters on words, department, minister, registry number and dates', async () => {
+    mockFetch(arendeRoutes());
+    expect((await searchRegeringsarenden({ sok: 'uppdrag betyg' })).traffar).toBe(1);
+    expect((await searchRegeringsarenden({ departement: 'finans' })).traffar).toBe(2);
+    expect((await searchRegeringsarenden({ statsrad: 'svantesson' })).traffar).toBe(1);
+    expect((await searchRegeringsarenden({ diarienummer: 'U2026/' })).traffar).toBe(1);
+    expect((await searchRegeringsarenden({ from: '2026-01-01' })).traffar).toBe(1);
+    expect((await searchRegeringsarenden({ tom: '2025-12-31' })).traffar).toBe(1);
+  });
+
+  it('pages and returns an explicit empty list', async () => {
+    mockFetch(arendeRoutes());
+    expect(await searchRegeringsarenden({ antal: 2 })).toMatchObject({ visar: 2, nasta_offset: 2 });
+    expect(await searchRegeringsarenden({ sok: 'finnsinte' })).toMatchObject({ traffar: 0, arenden: [] });
   });
 });

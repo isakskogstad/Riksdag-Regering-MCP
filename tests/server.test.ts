@@ -55,6 +55,7 @@ describe('tools', () => {
         'get_anforande',
         'get_dokument',
         'get_kalender',
+        'get_lagstiftningskedja',
         'get_ledamot',
         'get_referensdata',
         'get_regering_dokument',
@@ -64,6 +65,7 @@ describe('tools', () => {
         'search_dokument',
         'search_ledamoter',
         'search_regering',
+        'search_regeringsarenden',
         'search_voteringar',
       ].sort(),
     );
