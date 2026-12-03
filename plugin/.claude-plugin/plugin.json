@@ -1,0 +1,11 @@
+{
+  "name": "riksdag-regering",
+  "displayName": "Riksdag & Regering (inofficiell)",
+  "version": "0.1.0",
+  "description": "Sök och läs öppna data från Sveriges riksdag och regering: motioner, propositioner, betänkanden, voteringar, anföranden, ledamöter, kalender, pressmeddelanden, SOU, remisser och lagstiftningskedjor. Inofficiell; hämtar direkt från data.riksdagen.se och g0v.se.",
+  "author": { "name": "Isak Skogstad", "url": "https://github.com/isakskogstad" },
+  "homepage": "https://github.com/isakskogstad/Riksdag-Regering-MCP/tree/main/plugin",
+  "repository": "https://github.com/isakskogstad/Riksdag-Regering-MCP",
+  "license": "MIT",
+  "keywords": ["riksdagen", "regeringen", "sverige", "politik", "öppna data", "propositioner", "voteringar"]
+}

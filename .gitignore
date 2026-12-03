@@ -9,3 +9,5 @@ coverage/
 .idea/
 .vscode/
 smoke.log
+__pycache__/
+*.pyc
