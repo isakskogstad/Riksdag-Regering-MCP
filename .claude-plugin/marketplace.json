@@ -1,0 +1,15 @@
+{
+  "name": "riksdag-regering",
+  "description": "Inofficiell plugin för öppna data från Sveriges riksdag och regering.",
+  "owner": {
+    "name": "Isak Skogstad",
+    "url": "https://github.com/isakskogstad"
+  },
+  "plugins": [
+    {
+      "name": "riksdag-regering",
+      "source": "./plugin",
+      "description": "Öppna data från Sveriges riksdag och regering via skills med Python-skript. Inofficiell."
+    }
+  ]
+}

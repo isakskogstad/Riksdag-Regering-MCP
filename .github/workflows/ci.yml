@@ -26,3 +26,13 @@ jobs:
       - run: npm run build
       - name: Check that the built server starts
         run: node dist/index.js --version
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+      - name: Unit tests for the plugin's skill scripts
+        run: python -m unittest discover -s plugin-tests -v
